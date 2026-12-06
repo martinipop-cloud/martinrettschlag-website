@@ -15,8 +15,10 @@ type SiteSettings = {
 
 /**
  * Software / Scripts (Kapitel 4.4).
- * Alle Tools auf einer Seite als Karten-Liste, kostenlos; der Download-Link
- * kommt über die E-Mail-Anmeldung (F-404n).
+ * Alle Tools als Karten-Liste: je ein Screenshot, Kurzbeschreibung und
+ * Download bzw. Kauf. Alles Weitere steht auf der Unterseite des Tools
+ * (/software/[slug]). Der Download-Link kommt über die E-Mail-Anmeldung
+ * (F-404n).
  */
 export async function SoftwareView({ sprache }: { sprache: Sprache }) {
   const t = texte(sprache);

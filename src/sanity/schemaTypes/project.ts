@@ -92,8 +92,16 @@ export const project = defineType({
       name: "description",
       title: "Beschreibung",
       description:
-        "Fehlt die englische Fassung, erscheint auf der englischen Seite der deutsche Text.",
+        "Zwei bis vier Sätze: Worum ging es, was war deine Aufgabe, was macht die Arbeit aus. Dieser Text steht auf der Projektseite und ist das, woran Suchmaschinen das Projekt erkennen — ohne ihn sehen sie nur Titel und Kundennamen. Keine Credits hier eintragen, dafür gibt es das Feld darunter. Fehlt die englische Fassung, erscheint auf der englischen Seite der deutsche Text.",
       type: "localizedRichText",
+      group: "content",
+    }),
+    defineField({
+      name: "credits",
+      title: "Credits",
+      description:
+        "Beteiligte und Nachweise, eine Angabe je Zeile — etwa „Regie: Eberhard Weißbart“ oder „Musik: Paul Schal“. Erscheint klein unter der Beschreibung. Namen müssen nicht übersetzt werden; die englische Fassung lohnt nur, wenn du die Bezeichnungen davor übersetzen willst.",
+      type: "localizedText",
       group: "content",
     }),
     defineField({

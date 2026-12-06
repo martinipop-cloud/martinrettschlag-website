@@ -90,10 +90,18 @@ export const tool = defineType({
         }),
     }),
     defineField({
+      name: "kurzanleitung",
+      title: "Kurzanleitung",
+      description:
+        "Wie man das Tool benutzt, in wenigen Schritten — eine Kurzfassung der ausführlichen Anleitung. Erscheint auf der Unterseite des Tools, nicht in der Übersicht.",
+      type: "localizedRichText",
+      group: "content",
+    }),
+    defineField({
       name: "installation",
       title: "Installationsanleitung",
       description:
-        "Schritt-für-Schritt-Anleitung. Wird auf der Karte zum Aufklappen angeboten.",
+        "Schritt-für-Schritt-Anleitung. Erscheint auf der Unterseite des Tools unter der Kurzanleitung.",
       type: "localizedRichText",
       group: "content",
       validation: (rule) =>
@@ -152,7 +160,7 @@ export const tool = defineType({
       name: "screenshots",
       title: "Screenshots",
       description:
-        "Optional. Werden untereinander angezeigt, nicht als seitwärts scrollender Streifen.",
+        "Der erste Screenshot erscheint auf der Karte in der Übersicht, alle zusammen auf der Unterseite des Tools. Ein Klick vergrößert sie.",
       type: "array",
       group: "media",
       of: [defineArrayMember({ type: "contentImage" })],
@@ -183,19 +191,10 @@ export const tool = defineType({
       name: "kaufUrl",
       title: "Link zur Verkaufsseite",
       description:
-        "Adresse des Produkts bei Gumroad, Lemon Squeezy oder Paddle. Dorthin führt der Kaufen-Button.",
+        "Adresse des Produkts bei Paddle. Dorthin führt der Kaufen-Button. Darf vorerst leer bleiben: Paddle gibt den Verkauf erst frei, wenn das Produkt mit Preis öffentlich auf dieser Seite steht — bis der Link da ist, zeigt die Karte den Preis und einen Hinweis statt des Knopfes.",
       type: "url",
       group: "settings",
       hidden: ({ document }) => document?.vertrieb !== "kauf",
-      validation: (rule) =>
-        rule.custom((wert, kontext) => {
-          const vertrieb = (kontext.document as { vertrieb?: string } | undefined)
-            ?.vertrieb;
-          if (vertrieb === "kauf" && !wert) {
-            return "Für ein kostenpflichtiges Tool wird die Adresse der Verkaufsseite benötigt.";
-          }
-          return true;
-        }),
     }),
     defineField({
       name: "paypalUrl",

@@ -106,6 +106,10 @@ const woerterbuch = {
       "Wenn du willst, dass noch mehr solcher Tools entstehen: Genau dafür sind Spenden da. Sie kaufen mir die Zeit frei, neue zu bauen.",
     ansicht: "Ansicht",
     demo: "Demo",
+    mehrZumTool: "Details & Anleitung",
+    kurzanleitung: "Kurzanleitung",
+    installation: "Installation",
+    toolNichtGefunden: "Tool nicht gefunden",
     softwareBeschreibung:
       "Kostenlose Plugins und Scripts für Motion Designer — Link per E-Mail, Spende freiwillig.",
     zurueckZuDenTools: "Zurück zu den Tools",
@@ -321,6 +325,10 @@ const woerterbuch = {
       "If you want more tools like this to exist: that is exactly what donations are for. They buy me the time to build them.",
     ansicht: "View",
     demo: "Demo",
+    mehrZumTool: "Details & guide",
+    kurzanleitung: "Quick guide",
+    installation: "Installation",
+    toolNichtGefunden: "Tool not found",
     softwareBeschreibung:
       "Free plugins and scripts for motion designers — link by email, donations voluntary.",
     zurueckZuDenTools: "Back to the tools",

@@ -49,6 +49,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       "slug": slug.current, "aktualisiert": _updatedAt
     }`,
   );
+  const tools = await client.fetch<Eintrag[]>(
+    `*[_type == "tool" && defined(slug.current)]{
+      "slug": slug.current, "aktualisiert": _updatedAt
+    }`,
+  );
 
   const jetzt = new Date();
 
@@ -72,6 +77,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: new Date(p.aktualisiert),
         changeFrequency: "monthly",
         priority: 0.8,
+      }),
+    ),
+    ...tools.flatMap((tool) =>
+      beideSprachen(`/software/${tool.slug}`, {
+        lastModified: new Date(tool.aktualisiert),
+        changeFrequency: "monthly",
+        priority: 0.7,
       }),
     ),
   ];

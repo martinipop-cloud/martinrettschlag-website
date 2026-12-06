@@ -57,6 +57,7 @@ export const projectBySlugQuery = defineQuery(`
     agency,
     "roles": coalesce(roles[]->{"_id": _id, "name": name, order}, []),
     description,
+    credits,
     medium,
     youtubeUrl,
     "loop": loopVideo.asset->{url, mimeType},
@@ -98,6 +99,29 @@ export const toolsQuery = defineQuery(`
     "slug": slug.current,
     shortDescription,
     compatibility,
+    vertrieb,
+    preis,
+    kaufUrl,
+    paypalUrl,
+    downloads,
+    githubRepo,
+    screenshots[]{
+      ...,
+      "dimensions": asset->metadata.dimensions
+    },
+    "datei": downloadFile.asset->{url, originalFilename, size, extension}
+  }
+`);
+
+/** Ein Tool mit allem, was die Unterseite zeigt: Kurzanleitung, Installation, Video. */
+export const toolBySlugQuery = defineQuery(`
+  *[_type == "tool" && slug.current == $slug][0] {
+    _id,
+    name,
+    "slug": slug.current,
+    shortDescription,
+    compatibility,
+    kurzanleitung,
     installation,
     demoVideo,
     vertrieb,
@@ -112,6 +136,11 @@ export const toolsQuery = defineQuery(`
     },
     "datei": downloadFile.asset->{url, originalFilename, size, extension}
   }
+`);
+
+/** Kennungen aller Tools, um ihre Unterseiten beim Bauen vorzuerzeugen. */
+export const toolSlugsQuery = defineQuery(`
+  *[_type == "tool" && defined(slug.current)].slug.current
 `);
 
 /** Artikelübersicht „What I Like“, neueste zuerst (F-501, F-502). */

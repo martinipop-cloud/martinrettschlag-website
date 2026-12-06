@@ -61,6 +61,37 @@ export function richText(
   return ersatz && ersatz.length > 0 ? ersatz : null;
 }
 
+/**
+ * Zieht den reinen Fließtext aus formatiertem Text.
+ *
+ * Gedacht für die Kurzfassung, die Suchmaschinen und soziale Netzwerke unter
+ * dem Seitentitel anzeigen: Dort ist keine Formatierung möglich, und zu lange
+ * Texte werden mitten im Wort abgeschnitten. Deshalb wird am letzten
+ * vollständigen Wort vor der Grenze getrennt.
+ */
+export function klartext(
+  bloecke: PortableTextBlock[] | null,
+  maxZeichen = 300,
+): string {
+  if (!bloecke) return "";
+
+  const roh = bloecke
+    .filter((block) => block._type === "block")
+    .map((block) => {
+      const kinder = (block as { children?: { text?: string }[] }).children ?? [];
+      return kinder.map((kind) => kind.text ?? "").join("");
+    })
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (roh.length <= maxZeichen) return roh;
+
+  const gekuerzt = roh.slice(0, maxZeichen);
+  const letzteLuecke = gekuerzt.lastIndexOf(" ");
+  return `${(letzteLuecke > 0 ? gekuerzt.slice(0, letzteLuecke) : gekuerzt).replace(/[.,;:–-]$/, "")} …`;
+}
+
 /** Prüft, ob eine Zeichenkette eine unterstützte Sprache benennt. */
 export function istSprache(wert: unknown): wert is Sprache {
   return typeof wert === "string" && SPRACHEN.includes(wert as Sprache);

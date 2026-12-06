@@ -2,10 +2,7 @@
 import Link from "next/link";
 
 import { DownloadGate } from "@/components/DownloadGate";
-import { RichText } from "@/components/RichText";
-import { YouTubeEmbed } from "@/components/YouTubeEmbed";
-import { getYouTubeId } from "@/lib/youtube";
-import { pfad, richText, type Sprache, text } from "@/lib/sprache";
+import { pfad, type Sprache, text } from "@/lib/sprache";
 import { texte } from "@/lib/texte";
 import { hatBild, urlFor } from "@/sanity/lib/image";
 import type { ToolReleases } from "@/lib/githubReleases";
@@ -26,12 +23,238 @@ function dateigroesse(bytes: number | null, sprache: Sprache): string | null {
 }
 
 /**
- * Karte für ein einzelnes Tool (F-403 bis F-408, F-411).
+ * Was zu einem Tool angezeigt wird: Fassung, Preis, Dateiangaben. Karte und
+ * Unterseite rechnen damit dasselbe, damit sie nie auseinanderlaufen.
+ */
+function toolStand(
+  tool: ToolData,
+  releases: ToolReleases | null,
+  sprache: Sprache,
+) {
+  const t = texte(sprache);
+  // Was angeboten wird: die stabile Fassung, sonst die Beta. Daneben eine
+  // neuere Beta, falls es beides gibt. Ohne GitHub die Datei aus Sanity.
+  const haupt = releases?.stabil ?? releases?.beta ?? null;
+  const betaDaneben = releases?.stabil ? releases.beta : null;
+  const endung = haupt ? haupt.datei.endung : (tool.datei?.extension ?? null);
+  const groesse = dateigroesse(
+    haupt ? haupt.datei.size : (tool.datei?.size ?? null),
+    sprache,
+  );
+  const preis =
+    typeof tool.preis === "number"
+      ? tool.preis.toLocaleString(t.sprachkennung, {
+          style: "currency",
+          currency: "EUR",
+        })
+      : null;
+  return {
+    haupt,
+    betaDaneben,
+    endung,
+    groesse,
+    preis,
+    istKauf: tool.vertrieb === "kauf",
+    // Ob überhaupt eine Datei hinterlegt ist. Der Weg dorthin führt über die
+    // Anmeldung und eine unterschriebene Adresse — siehe DownloadGate.
+    hatDatei: Boolean(haupt) || Boolean(tool.datei),
+  };
+}
+
+/**
+ * Name, Kompatibilität, Version und rechts Preis bzw. Dateiangaben.
+ * `ebene` bestimmt die Überschrift: h2 auf der Karte, h1 auf der Unterseite.
+ */
+export function ToolKopf({
+  tool,
+  releases = null,
+  sprache,
+  ebene = "h2",
+  verweis,
+}: {
+  tool: ToolData;
+  releases?: ToolReleases | null;
+  sprache: Sprache;
+  ebene?: "h1" | "h2";
+  /** Macht den Namen zum Link, z. B. auf die Unterseite. */
+  verweis?: string;
+}) {
+  const t = texte(sprache);
+  const name = text(tool.name, sprache);
+  const { haupt, betaDaneben, endung, groesse, preis, istKauf } = toolStand(
+    tool,
+    releases,
+    sprache,
+  );
+  const datum = (iso: string) =>
+    new Date(iso).toLocaleDateString(t.sprachkennung, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  const Ueberschrift = ebene;
+
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <Ueberschrift
+          className={`display flex flex-wrap items-center gap-x-4 gap-y-2 ${
+            ebene === "h1"
+              ? "text-[clamp(2.25rem,7vw,5.5rem)]"
+              : "text-3xl md:text-4xl"
+          }`}
+        >
+          {verweis ? (
+            <Link href={verweis} className="transition-colors hover:text-accent">
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
+          {/* Gibt es nur eine Beta, trägt das ganze Tool das Kennzeichen. */}
+          {haupt?.beta && <BetaKennzeichen text={t.beta} />}
+        </Ueberschrift>
+        <p className="meta mt-2">{text(tool.compatibility, sprache)}</p>
+        {haupt && (
+          <p className="meta mt-1 text-muted">
+            {t.version} {haupt.version} · {datum(haupt.datum)}
+          </p>
+        )}
+        {betaDaneben && (
+          <p className="meta mt-2 flex flex-wrap items-center gap-2">
+            <BetaKennzeichen text={t.beta} />
+            <span>
+              {betaDaneben.version}
+              {!istKauf && ` ${t.betaVerfuegbar}`}
+            </span>
+          </p>
+        )}
+      </div>
+      {istKauf
+        ? preis && <p className="display text-2xl whitespace-nowrap">{preis}</p>
+        : endung && (
+            <p className="meta">
+              .{endung}
+              {groesse && ` · ${groesse}`}
+              {typeof tool.downloads === "number" &&
+                tool.downloads > 0 &&
+                ` · ${tool.downloads.toLocaleString(t.sprachkennung)} ${t.downloads}`}
+            </p>
+          )}
+    </div>
+  );
+}
+
+/**
+ * Download bzw. Kauf, dazu der Spenden- oder Preishinweis (F-404 bis F-408).
  *
  * Kostenlose Tools kosten nichts und sind an keine Zahlung gekoppelt — die
  * Spende bleibt ein freiwilliger Hinweis daneben. Der Download-Link kommt
  * aber über die E-Mail-Anmeldung (F-404n), damit neue Fassungen ihre
  * Nutzer auch erreichen.
+ */
+export function ToolAktionen({
+  tool,
+  releases = null,
+  standardPaypalLink,
+  sprache,
+}: {
+  tool: ToolData;
+  releases?: ToolReleases | null;
+  standardPaypalLink: string | null;
+  sprache: Sprache;
+}) {
+  const t = texte(sprache);
+  const name = text(tool.name, sprache);
+  const { preis, istKauf, hatDatei } = toolStand(tool, releases, sprache);
+  const spendenLink = tool.paypalUrl ?? standardPaypalLink;
+
+  if (istKauf) {
+    /* Kostenpflichtig: Kauf läuft über die Verkaufsplattform. Dort werden
+       Zahlung, Rechnung, Umsatzsteuer und Auslieferung abgewickelt.
+
+       Ohne Kauf-Link bleibt der Preis trotzdem stehen. Das ist kein
+       Schoenheitsfehler, sondern Absicht: Paddle gibt den Verkauf erst
+       frei, wenn Produkt und Preis öffentlich auf der Seite stehen — der
+       Link entsteht also erst nach der Freigabe. */
+    return (
+      <div>
+        <div className="flex flex-wrap items-center gap-4">
+          {tool.kaufUrl ? (
+            <a
+              href={tool.kaufUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="meta rounded-full border border-accent bg-accent px-7 py-3 !text-accent-contrast transition-opacity hover:opacity-85"
+            >
+              {t.kaufen} {preis && `— ${preis}`}
+              <span className="sr-only"> {t.oeffnetNeuerTab}</span>
+            </a>
+          ) : (
+            <>
+              <span className="meta rounded-full border border-line px-7 py-3 text-muted">
+                {t.verkaufStartet}
+              </span>
+              <Link
+                href={pfad("/contact", sprache)}
+                className="meta transition-colors hover:text-accent"
+              >
+                {t.bescheidBekommen}
+              </Link>
+            </>
+          )}
+        </div>
+
+        <p className="meta mt-4 max-w-lg leading-relaxed">
+          {preis && t.preisInklMwst}
+          {t.preisHinweis}{" "}
+          {/* AGB und Rückgaberichtlinie liegen nur auf Deutsch vor; die
+              Beschriftung wechselt, das Ziel bleibt die deutsche Fassung. */}
+          <Link href="/agb" className="underline hover:text-accent">
+            {t.agb}
+          </Link>{" "}
+          {t.preisHinweisUnd}{" "}
+          <Link href="/rueckgabe" className="underline hover:text-accent">
+            {t.rueckgaberichtlinie}
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  }
+
+  /* Kostenlos: Link per E-Mail (F-404n), Spende freiwillig daneben (F-405) */
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-4">
+        {hatDatei && (
+          <DownloadGate toolSlug={tool.slug} toolName={name} sprache={sprache} />
+        )}
+
+        {spendenLink && (
+          <a
+            href={spendenLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="meta rounded-full border border-line px-7 py-3 transition-colors hover:border-accent hover:text-accent"
+          >
+            {t.spendenPayPal}
+            <span className="sr-only"> {t.oeffnetNeuerTab}</span>
+          </a>
+        )}
+      </div>
+
+      <p className="meta mt-4 max-w-lg leading-relaxed">{t.spendenHinweis}</p>
+    </div>
+  );
+}
+
+/**
+ * Karte für ein Tool in der Übersicht (F-403, F-411).
+ *
+ * Bewusst knapp: ein Screenshot, die Kurzbeschreibung und der Weg zum
+ * Download. Alle Screenshots, die Kurzanleitung und die Installation stehen
+ * auf der Unterseite des Tools — die Übersicht soll sich überfliegen lassen.
  */
 export function ToolCard({
   tool,
@@ -47,213 +270,71 @@ export function ToolCard({
 }) {
   const t = texte(sprache);
   const name = text(tool.name, sprache);
-  const istKauf = tool.vertrieb === "kauf";
-  const spendenLink = tool.paypalUrl ?? standardPaypalLink;
-  // Was angeboten wird: die stabile Fassung, sonst die Beta. Daneben eine
-  // neuere Beta, falls es beides gibt. Ohne GitHub die Datei aus Sanity.
-  const haupt = releases?.stabil ?? releases?.beta ?? null;
-  const betaDaneben = releases?.stabil ? releases.beta : null;
-  const endung = haupt ? haupt.datei.endung : (tool.datei?.extension ?? null);
-  const groesse = dateigroesse(
-    haupt ? haupt.datei.size : (tool.datei?.size ?? null),
-    sprache,
-  );
-  const datum = (iso: string) =>
-    new Date(iso).toLocaleDateString(t.sprachkennung, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  const preis =
-    typeof tool.preis === "number"
-      ? tool.preis.toLocaleString(t.sprachkennung, {
-          style: "currency",
-          currency: "EUR",
-        })
-      : null;
-  const videoId = getYouTubeId(tool.demoVideo);
+  const unterseite = pfad(`/software/${tool.slug}`, sprache);
   // Bildfelder ohne hochgeladene Datei aussortieren, statt abzustürzen.
-  const screenshots = (tool.screenshots ?? []).filter(hatBild);
-
-  // Ob überhaupt eine Datei hinterlegt ist. Der Weg dorthin führt über die
-  // Anmeldung und eine unterschriebene Adresse — siehe DownloadGate.
-  const hatDatei = Boolean(haupt) || Boolean(tool.datei);
+  const titelbild = (tool.screenshots ?? []).filter(hatBild)[0] ?? null;
 
   return (
     <article
       id={tool.slug}
-      className="border border-line bg-paper-raised p-6 md:p-10"
+      className={`border border-line bg-paper-raised p-6 md:p-10 ${
+        titelbild
+          ? "grid gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10"
+          : ""
+      }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="display flex flex-wrap items-center gap-x-4 gap-y-2 text-3xl md:text-4xl">
-            {name}
-            {/* Gibt es nur eine Beta, trägt die ganze Karte das Kennzeichen. */}
-            {haupt?.beta && <BetaKennzeichen text={t.beta} />}
-          </h2>
-          <p className="meta mt-2">{text(tool.compatibility, sprache)}</p>
-          {haupt && (
-            <p className="meta mt-1 text-muted">
-              {t.version} {haupt.version} · {datum(haupt.datum)}
-            </p>
-          )}
-          {betaDaneben && (
-            <p className="meta mt-2 flex flex-wrap items-center gap-2">
-              <BetaKennzeichen text={t.beta} />
-              <span>
-                {betaDaneben.version}
-                {!istKauf && ` ${t.betaVerfuegbar}`}
-              </span>
-            </p>
-          )}
-        </div>
-        {istKauf
-          ? preis && (
-              <p className="display text-2xl whitespace-nowrap">{preis}</p>
-            )
-          : endung && (
-              <p className="meta">
-                .{endung}
-                {groesse && ` · ${groesse}`}
-                {typeof tool.downloads === "number" &&
-                  tool.downloads > 0 &&
-                  ` · ${tool.downloads.toLocaleString(t.sprachkennung)} ${t.downloads}`}
-              </p>
-            )}
-      </div>
-
-      <p className="mt-6 max-w-2xl leading-relaxed">{text(tool.shortDescription, sprache)}</p>
-
-      {istKauf ? (
-        /* Kostenpflichtig: Kauf läuft über die Verkaufsplattform. Dort werden
-           Zahlung, Rechnung, Umsatzsteuer und Auslieferung abgewickelt.
-
-           Ohne Kauf-Link bleibt der Preis trotzdem stehen. Das ist kein
-           Schoenheitsfehler, sondern Absicht: Paddle gibt den Verkauf erst
-           frei, wenn Produkt und Preis öffentlich auf der Seite stehen — der
-           Link entsteht also erst nach der Freigabe. */
-        <>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            {tool.kaufUrl ? (
-              <a
-                href={tool.kaufUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="meta rounded-full border border-accent bg-accent px-7 py-3 !text-accent-contrast transition-opacity hover:opacity-85"
-              >
-                {t.kaufen} {preis && `— ${preis}`}
-                <span className="sr-only"> {t.oeffnetNeuerTab}</span>
-              </a>
-            ) : (
-              <>
-                <span className="meta rounded-full border border-line px-7 py-3 text-muted">
-                  {t.verkaufStartet}
-                </span>
-                <Link
-                  href={pfad("/contact", sprache)}
-                  className="meta transition-colors hover:text-accent"
-                >
-                  {t.bescheidBekommen}
-                </Link>
-              </>
-            )}
+      {/* Das Bild führt ebenfalls zur Unterseite. Für Tastatur und
+          Screenreader genügt der Link am Namen, deshalb hier ausgeblendet. */}
+      {titelbild && (
+        <Link
+          href={unterseite}
+          className="group block self-start overflow-hidden bg-paper ring-1 ring-line"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {/* Ganz zeigen statt beschneiden: Screenshots von Panels sind mal
+              hochkant, mal breit, und ein abgeschnittenes Bedienfeld sagt
+              wenig. */}
+          <div className="relative aspect-[4/3] w-full">
+            <Image
+              src={urlFor(titelbild).width(900).fit("max").auto("format").url()}
+              alt=""
+              fill
+              sizes="(min-width: 1200px) 440px, (min-width: 768px) 38vw, 90vw"
+              className="object-contain p-4 transition-transform duration-500 group-hover:scale-[1.03]"
+            />
           </div>
-
-          <p className="meta mt-4 max-w-lg leading-relaxed">
-            {preis && t.preisInklMwst}
-            {t.preisHinweis}{" "}
-            {/* AGB und Rückgaberichtlinie liegen nur auf Deutsch vor; die
-                Beschriftung wechselt, das Ziel bleibt die deutsche Fassung. */}
-            <Link href="/agb" className="underline hover:text-accent">
-              {t.agb}
-            </Link>{" "}
-            {t.preisHinweisUnd}{" "}
-            <Link href="/rueckgabe" className="underline hover:text-accent">
-              {t.rueckgaberichtlinie}
-            </Link>
-            .
-          </p>
-        </>
-      ) : (
-        /* Kostenlos: Link per E-Mail (F-404n), Spende freiwillig daneben
-           (F-405) */
-        <>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            {hatDatei && (
-              <DownloadGate
-                toolSlug={tool.slug}
-                toolName={name}
-                sprache={sprache}
-              />
-            )}
-
-            {spendenLink && (
-              <a
-                href={spendenLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="meta rounded-full border border-line px-7 py-3 transition-colors hover:border-accent hover:text-accent"
-              >
-                {t.spendenPayPal}
-                <span className="sr-only"> {t.oeffnetNeuerTab}</span>
-              </a>
-            )}
-          </div>
-
-          <p className="meta mt-4 max-w-lg leading-relaxed">
-            {t.spendenHinweis}
-          </p>
-        </>
+        </Link>
       )}
 
-      {videoId && (
-        <div className="mt-10 max-w-3xl">
-          <YouTubeEmbed
-            videoId={videoId}
-            title={`${name} — ${t.demo}`}
+      <div>
+        <ToolKopf
+          tool={tool}
+          releases={releases}
+          sprache={sprache}
+          verweis={unterseite}
+        />
+
+        <p className="mt-6 max-w-2xl leading-relaxed">
+          {text(tool.shortDescription, sprache)}
+        </p>
+
+        <div className="mt-8">
+          <ToolAktionen
+            tool={tool}
+            releases={releases}
+            standardPaypalLink={standardPaypalLink}
             sprache={sprache}
-            posterUrl={
-              screenshots[0]
-                ? urlFor(screenshots[0]).width(1200).fit("max").auto("format").url()
-                : null
-            }
           />
         </div>
-      )}
 
-      {screenshots.length > 0 && (
-        <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
-          {screenshots.map((bild, index) => (
-            <li key={index}>
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper ring-1 ring-line">
-                <Image
-                  src={urlFor(bild).width(600).height(450).fit("crop").auto("format").url()}
-                  alt={bild.alt ?? `${name} — ${t.ansicht} ${index + 1}`}
-                  fill
-                  sizes="(min-width: 768px) 30vw, 45vw"
-                  className="object-cover"
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Anleitung zum Aufklappen (F-406). <details> braucht kein JavaScript
-          und ist mit Tastatur und Screenreader bedienbar. */}
-      {tool.installation && (
-        <details className="group mt-10 border-t border-line pt-6">
-          <summary className="meta cursor-pointer list-none transition-colors hover:text-accent">
-            <span className="group-open:hidden">▸ {t.anleitungAnzeigen}</span>
-            <span className="hidden group-open:inline">
-              ▾ {t.anleitungAusblenden}
-            </span>
-          </summary>
-          <div className="mt-6 max-w-2xl">
-            <RichText value={richText(tool.installation, sprache)} />
-          </div>
-        </details>
-      )}
+        <Link
+          href={unterseite}
+          className="meta mt-8 inline-block transition-colors hover:text-accent"
+        >
+          {t.mehrZumTool} →<span className="sr-only">: {name}</span>
+        </Link>
+      </div>
     </article>
   );
 }

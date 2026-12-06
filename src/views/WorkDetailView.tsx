@@ -6,7 +6,7 @@ import { Gallery, type GalleryItem } from "@/components/Gallery";
 import { RichText } from "@/components/RichText";
 import { YouTubeEmbed } from "@/components/YouTubeEmbed";
 import { sprachAlternativen } from "@/lib/site";
-import { pfad, richText, type Sprache, text } from "@/lib/sprache";
+import { klartext, pfad, richText, type Sprache, text } from "@/lib/sprache";
 import { texte } from "@/lib/texte";
 import { getYouTubeId } from "@/lib/youtube";
 import { client } from "@/sanity/lib/client";
@@ -50,12 +50,14 @@ export async function projektMetadaten(
 
   if (!projekt) return { title: texte(sprache).projektNichtGefunden };
 
-  const beschreibung = [
-    projekt.client,
-    rollenNamen(projekt.roles, sprache).join(", "),
-  ]
-    .filter(Boolean)
-    .join(" — ");
+  // Die Kurzfassung unter dem Seitentitel kommt aus der Beschreibung. Fehlt
+  // sie, bleibt nur die Aufzählung aus Kunde und Rolle — besser als nichts,
+  // aber kein Satz. Das ist der Grund, die Beschreibung überall zu pflegen.
+  const beschreibung =
+    klartext(richText(projekt.description, sprache)) ||
+    [projekt.client, rollenNamen(projekt.roles, sprache).join(", ")]
+      .filter(Boolean)
+      .join(" — ");
 
   const titel = text(projekt.title, sprache);
 
@@ -92,6 +94,8 @@ export async function WorkDetailView({
   if (!projekt) notFound();
 
   const titel = text(projekt.title, sprache);
+  const beschreibung = richText(projekt.description, sprache);
+  const credits = text(projekt.credits, sprache).trim();
   const rollen = rollenNamen(projekt.roles, sprache);
   const videoId = getYouTubeId(projekt.youtubeUrl);
   const poster = hatBild(projekt.previewStill)
@@ -233,9 +237,20 @@ export async function WorkDetailView({
         )}
       </dl>
 
-      {richText(projekt.description, sprache) && (
+      {beschreibung && (
         <div className="mt-12 max-w-2xl text-lg">
-          <RichText value={richText(projekt.description, sprache)} />
+          <RichText value={beschreibung} />
+        </div>
+      )}
+
+      {/* Credits: Beteiligte und Nachweise, eine Angabe je Zeile. Steht
+          bewusst unter der Beschreibung und kleiner — es sind Belege, nicht
+          der Inhalt. Die Namen darin sind für Suchmaschinen trotzdem
+          wertvoll, weil nach Regie, Agentur und Produktion gesucht wird. */}
+      {credits && (
+        <div className="mt-10 max-w-2xl border-t border-line pt-6">
+          <h2 className="meta">{t.credits}</h2>
+          <p className="meta mt-3 whitespace-pre-line normal-case">{credits}</p>
         </div>
       )}
 

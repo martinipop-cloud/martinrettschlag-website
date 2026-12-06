@@ -56,6 +56,8 @@ export type ProjectDetail = {
   agency: string | null;
   roles: RoleRef[] | null;
   description: LocalizedRichText;
+  /** Beteiligte und Nachweise, eine Angabe je Zeile. */
+  credits: LocalizedString;
   /** "youtube" = eingebettetes YouTube-Video, "loop" = eigenes Loop-Video. */
   medium: "youtube" | "loop" | null;
   youtubeUrl: string | null;
@@ -70,15 +72,13 @@ export type ProjectOrderEntry = {
   slug: string;
 };
 
-/** Ein Tool im Software-Bereich. */
+/** Ein Tool im Software-Bereich, so wie die Karte in der Übersicht es braucht. */
 export type ToolData = {
   _id: string;
   name: LocalizedString;
   slug: string;
   shortDescription: LocalizedString;
   compatibility: LocalizedString;
-  installation: LocalizedRichText;
-  demoVideo: string | null;
   /** "kostenlos" = freier Download mit Spendenhinweis, "kauf" = Verkauf über Plattform. */
   vertrieb: "kostenlos" | "kauf" | null;
   preis: number | null;
@@ -96,6 +96,13 @@ export type ToolData = {
     size: number | null;
     extension: string | null;
   } | null;
+};
+
+/** Ein Tool mit allem, was seine Unterseite zeigt. */
+export type ToolDetail = ToolData & {
+  kurzanleitung: LocalizedRichText;
+  installation: LocalizedRichText;
+  demoVideo: string | null;
 };
 
 /** Artikel in der Blogübersicht. */
