@@ -65,9 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...beideSprachen("/contact", { lastModified: jetzt, changeFrequency: "yearly", priority: 0.6 }),
     ...beideSprachen("/impressum", { lastModified: jetzt, changeFrequency: "yearly", priority: 0.2 }),
     ...beideSprachen("/datenschutz", { lastModified: jetzt, changeFrequency: "yearly", priority: 0.2 }),
-    // AGB und Rückgabe liegen nur auf Deutsch vor.
-    { url: `${siteUrl}/agb`, lastModified: jetzt, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${siteUrl}/rueckgabe`, lastModified: jetzt, changeFrequency: "yearly", priority: 0.2 },
+    // AGB und Rückgaberichtlinie sind entfallen, solange nichts verkauft wird.
   ];
 
   return [

@@ -205,19 +205,13 @@ export function ToolAktionen({
           )}
         </div>
 
+        {/* Keine eigenen AGB und keine eigene Rückgaberichtlinie: Gumroad
+            tritt als Verkäufer auf (Merchant of Record), der Kaufvertrag
+            kommt dort zustande. Es gelten deshalb die Bedingungen von
+            Gumroad — eigene Texte daneben wären irreführend. */}
         <p className="meta mt-4 max-w-lg leading-relaxed">
           {preis && t.preisInklMwst}
-          {t.preisHinweis}{" "}
-          {/* AGB und Rückgaberichtlinie liegen nur auf Deutsch vor; die
-              Beschriftung wechselt, das Ziel bleibt die deutsche Fassung. */}
-          <Link href="/agb" className="underline hover:text-accent">
-            {t.agb}
-          </Link>{" "}
-          {t.preisHinweisUnd}{" "}
-          <Link href="/rueckgabe" className="underline hover:text-accent">
-            {t.rueckgaberichtlinie}
-          </Link>
-          .
+          {t.preisHinweis}
         </p>
       </div>
     );

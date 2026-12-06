@@ -87,8 +87,7 @@ const woerterbuch = {
     kaufen: "Kaufen",
     preisInklMwst: "Preis inklusive Mehrwertsteuer. ",
     preisHinweis:
-      "Kauf und Auslieferung laufen über Gumroad, unseren Verkaufspartner — dort siehst du den Endbetrag für dein Land. Es gelten die",
-    preisHinweisUnd: "und die",
+      "Kauf und Auslieferung laufen über Gumroad — dort siehst du den Endbetrag für dein Land. Der Kaufvertrag kommt mit Gumroad zustande; es gelten die dortigen Bedingungen zu Zahlung, Rechnung und Rückgabe.",
     verkaufStartet: "Verkauf startet in Kürze",
     bescheidBekommen: "Bescheid bekommen",
     anleitungAnzeigen: "Installationsanleitung anzeigen",
@@ -228,9 +227,6 @@ const woerterbuch = {
     // Fußzeile
     impressum: "Impressum",
     datenschutz: "Datenschutz",
-    agb: "AGB",
-    rueckgabe: "Rückgabe",
-    rueckgaberichtlinie: "Rückgaberichtlinie",
     oeffnetNeuerTab: "(öffnet in neuem Tab)",
     nochNichtHinterlegt: "Noch nicht hinterlegt",
     rechtstextFehlt:
@@ -306,8 +302,7 @@ const woerterbuch = {
     kaufen: "Buy",
     preisInklMwst: "Price includes VAT. ",
     preisHinweis:
-      "Purchase and delivery are handled by Gumroad, our sales partner — you will see the final amount for your country there. The following apply: the",
-    preisHinweisUnd: "and the",
+      "Purchase and delivery are handled by Gumroad — you will see the final amount for your country there. Your contract is with Gumroad; their terms for payment, invoicing and refunds apply.",
     verkaufStartet: "On sale shortly",
     bescheidBekommen: "Get notified",
     anleitungAnzeigen: "Show installation guide",
@@ -433,9 +428,6 @@ const woerterbuch = {
 
     impressum: "Imprint",
     datenschutz: "Privacy",
-    agb: "Terms",
-    rueckgabe: "Refunds",
-    rueckgaberichtlinie: "refund policy",
     oeffnetNeuerTab: "(opens in a new tab)",
     nochNichtHinterlegt: "Not filled in yet",
     rechtstextFehlt:

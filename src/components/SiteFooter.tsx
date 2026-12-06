@@ -14,9 +14,10 @@ type SiteSettings = {
 /**
  * Fußzeile mit Social-Links und den rechtlich verpflichtenden Seiten (F-702).
  *
- * AGB und Rückgabe stehen hier, weil der Zahlungsdienstleister sie vor der
- * Freigabe des Verkaufs prüft und dafür verlangt, dass beide ohne Anmeldung
- * über die Navigation erreichbar sind.
+ * AGB und Rückgaberichtlinie standen hier, solange ein Verkauf geplant war.
+ * Verkauft wird vorerst nichts — die Tools sind kostenlos, die Spende bleibt
+ * freiwillig. Beide Seiten sind deshalb am 06.12.2026 entfallen; sie kommen
+ * zurück, sobald das erste bezahlte Tool ansteht.
  *
  * Die Adressen kommen aus den Website-Einstellungen im CMS — denselben
  * Feldern, aus denen sich auch die Kontaktseite bedient. Nicht gepflegte
@@ -75,22 +76,6 @@ export async function SiteFooter({ sprache }: { sprache: Sprache }) {
               className="meta transition-colors hover:text-accent"
             >
               {t.datenschutz}
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/agb"
-              className="meta transition-colors hover:text-accent"
-            >
-              {t.agb}
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/rueckgabe"
-              className="meta transition-colors hover:text-accent"
-            >
-              {t.rueckgabe}
             </Link>
           </li>
           <li>

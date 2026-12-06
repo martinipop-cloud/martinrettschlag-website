@@ -9,8 +9,13 @@ import {
  */
 const components: PortableTextComponents = {
   block: {
+    // whitespace-pre-line: Ein weicher Zeilenumbruch im CMS (Umschalt+Enter)
+    // bleibt erhalten. Nötig für Anschriften im Impressum, die sonst zu einer
+    // einzigen Zeile zusammenliefen. Gewöhnliche Absätze ändert es nicht.
     normal: ({ children }) => (
-      <p className="mb-5 leading-relaxed last:mb-0">{children}</p>
+      <p className="mb-5 leading-relaxed whitespace-pre-line last:mb-0">
+        {children}
+      </p>
     ),
     h2: ({ children }) => (
       <h2 className="display mt-12 mb-4 text-3xl first:mt-0">{children}</h2>
