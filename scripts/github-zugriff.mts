@@ -10,6 +10,17 @@
 // automatisch dabei, und GitHub antwortet dann mit 404, als gäbe es es nicht.
 // Dieses Skript trennt die beiden Fälle, die von außen gleich aussehen:
 // „Repository existiert nicht" und „Token darf nicht".
+//
+// Welche Datei eines Releases angeboten wird, rechnet nicht dieses Skript aus,
+// sondern dieselbe Funktion wie auf der Website — sonst zeigte es irgendwann
+// eine andere Datei an als die, die wirklich ausgeliefert wird.
+
+import {
+  releaseFuerKanal,
+  repoAus,
+  type GithubReleaseRoh,
+  waehleReleases,
+} from "../src/lib/githubReleases.ts";
 
 const projekt = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
 const datensatz = process.env.NEXT_PUBLIC_SANITY_DATASET;
@@ -84,14 +95,12 @@ for (const tool of tools) {
     continue;
   }
 
-  const repo = tool.githubRepo
-    .trim()
-    .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
-    .replace(/^github\.com\//i, "")
-    .replace(/\.git$/i, "")
-    .split("/")
-    .slice(0, 2)
-    .join("/");
+  const repo = repoAus(tool.githubRepo);
+  if (!repo) {
+    probleme++;
+    console.log(`  ⚠ „${tool.githubRepo}" ist keine gültige Angabe. Erwartet: besitzer/name\n`);
+    continue;
+  }
 
   const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { headers: kopf });
 
@@ -110,31 +119,32 @@ for (const tool of tools) {
     continue;
   }
 
-  type Release = {
-    tag_name: string;
-    draft: boolean;
-    prerelease: boolean;
-    assets: { name: string; size: number; state: string }[];
-  };
-  const releases: Release[] = await r.json();
-  const brauchbar = releases.filter(
-    (rel) => !rel.draft && rel.assets.some((a) => a.state === "uploaded"),
-  );
+  const releases = waehleReleases((await r.json()) as GithubReleaseRoh[]);
+  const haupt = releaseFuerKanal(releases, null);
 
-  if (brauchbar.length === 0) {
+  if (!haupt) {
     probleme++;
     console.log(`  ⚠ ${repo}: lesbar, aber kein Release mit angehängter Datei`);
-    console.log("    Ein Release anlegen und die ZIP-Datei als Asset anhängen.");
+    console.log("    Ein Release anlegen und die ZIP-Datei als Asset anhängen");
+    console.log("    — die Datei muss am Release hängen (‚Attach binaries‘), eine Datei im Repository genügt nicht.");
     console.log(`    Rückfall in Sanity: ${tool.datei ?? "keine Datei"}`);
     console.log();
     continue;
   }
 
   console.log(`  ✓ ${repo}`);
-  for (const rel of brauchbar.slice(0, 3)) {
-    const datei = rel.assets.find((a) => a.state === "uploaded");
-    const kb = datei ? Math.max(1, Math.round(datei.size / 1024)) : 0;
-    console.log(`    ${rel.tag_name}${rel.prerelease ? " (Beta)" : ""} — ${datei?.name} · ${kb} KB`);
+  for (const [was, rel] of [
+    ["ausgeliefert", haupt],
+    ["daneben als Beta", releases.beta === haupt ? null : releases.beta],
+  ] as const) {
+    if (!rel) continue;
+    const kb = Math.max(1, Math.round(rel.datei.size / 1024));
+    console.log(
+      `    ${was}: ${rel.version}${rel.beta ? " (Beta)" : ""} — ${rel.datei.name} · ${kb} KB`,
+    );
+  }
+  if (haupt.datei.endung !== "zip") {
+    console.log(`    Hinweis: keine ZIP am Release, ausgeliefert wird .${haupt.datei.endung}`);
   }
   console.log();
 }
