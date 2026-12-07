@@ -117,7 +117,7 @@
   .mauszeiger-dreieck,
   .mauszeiger-dreieck * {
     cursor:
-      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2720%27 height=%2718%27%3E%3Cpolygon points=%2710,1.5 18.5,16.5 1.5,16.5%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
+      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2720%27 height=%2718%27%3E%3Cpolygon points=%2710,1.5 18.5,16.5 1.5,16.5%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%270.75%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
         10 12,
       auto !important;
   }
@@ -125,7 +125,7 @@
   .mauszeiger-dreieck :is(a, button, [role="button"], label, select, summary),
   .mauszeiger-dreieck :is(a, button, [role="button"], label, select, summary) * {
     cursor:
-      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2736%27 height=%2732%27%3E%3Cpolygon points=%2718,2 34,30 2,30%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%272%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
+      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2736%27 height=%2732%27%3E%3Cpolygon points=%2718,2 34,30 2,30%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%271%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
         18 21,
       pointer !important;
   }
