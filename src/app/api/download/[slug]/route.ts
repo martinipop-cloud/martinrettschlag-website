@@ -11,6 +11,7 @@ export const runtime = "nodejs";
 type ToolDatei = {
   _id: string;
   name: string;
+  vertrieb: string | null;
   githubRepo: string | null;
   datei: { url: string; originalFilename: string | null } | null;
 } | null;
@@ -41,10 +42,17 @@ async function zaehlerErhoehen(id: string) {
 /**
  * Leitet zum Download weiter und zählt ihn anonym mit.
  *
- * Diese Adresse ist nicht frei aufrufbar: Sie braucht eine Unterschrift, die
- * nur die Bestätigungsseite ausstellt (F-404n). Ohne diese Hürde wäre die
- * Anmeldung wirkungslos — die Namen der Tools stehen ja öffentlich auf der
- * Software-Seite, man könnte die Adresse also einfach zusammensetzen.
+ * Für Tools mit Anmeldung ist diese Adresse nicht frei aufrufbar: Sie
+ * braucht eine Unterschrift, die nur die Bestätigungsseite ausstellt
+ * (F-404n). Ohne diese Hürde wäre die Anmeldung wirkungslos — die Namen der
+ * Tools stehen ja öffentlich auf der Software-Seite, man könnte die Adresse
+ * also einfach zusammensetzen.
+ *
+ * Tools mit der Abgabeart „direkt“ sind davon ausgenommen und laufen ohne
+ * Unterschrift los (F-404d). Das ist kein Loch in der Absicherung, sondern
+ * ihr Zweck: Bei einem kleinen Skript steht eine Anmeldung in keinem
+ * Verhältnis zum Nutzen. Welches Tool wie abgegeben wird, entscheidet
+ * allein das CMS — die Adresse selbst lässt sich nicht umschalten.
  *
  * Liegt das Tool auf GitHub, kommt die Datei aus dem neuesten Release:
  * standardmäßig die stabile Fassung, mit `?kanal=beta` die Beta. Der Kanal
@@ -62,7 +70,24 @@ export async function GET(
   const { slug } = await params;
   const abfrage = new URL(request.url).searchParams;
 
+  // Das Tool wird zuerst geholt, denn erst seine Abgabeart sagt, ob eine
+  // Unterschrift verlangt wird. Nur kostenlose Tools kommen hier heraus: Ein
+  // verkauftes Tool darf ein GitHub-Repository für die Versionsanzeige
+  // haben — seine Datei darf hier nie herauskommen (F-414).
+  const tool = await client.fetch<ToolDatei>(
+    `*[_type == "tool" && slug.current == $slug && vertrieb != "kauf"][0]{
+      _id, name, vertrieb, githubRepo,
+      "datei": downloadFile.asset->{url, originalFilename}
+    }`,
+    { slug },
+  );
+
+  if (!tool || (!tool.githubRepo && !tool.datei?.url)) {
+    return new NextResponse("Dieses Tool gibt es nicht.", { status: 404 });
+  }
+
   if (
+    tool.vertrieb !== "direkt" &&
     !istGueltig(
       "download",
       slug,
@@ -74,20 +99,6 @@ export async function GET(
       "Dieser Download-Link ist abgelaufen oder unvollständig. Fordere ihn auf der Software-Seite neu an.",
       { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
-  }
-
-  // Nur kostenlose Tools. Ein verkauftes Tool darf ein GitHub-Repository
-  // für die Versionsanzeige haben — seine Datei darf hier nie herauskommen
-  // (F-414).
-  const tool = await client.fetch<ToolDatei>(
-    `*[_type == "tool" && slug.current == $slug && vertrieb != "kauf"][0]{
-      _id, name, githubRepo, "datei": downloadFile.asset->{url, originalFilename}
-    }`,
-    { slug },
-  );
-
-  if (!tool || (!tool.githubRepo && !tool.datei?.url)) {
-    return new NextResponse("Dieses Tool gibt es nicht.", { status: 404 });
   }
 
   let ziel: string | null = null;
@@ -114,7 +125,11 @@ export async function GET(
 
   if (!ziel) {
     return new NextResponse(
-      "Der Download ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal — dein Link bleibt so lange gültig.",
+      "Der Download ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal." +
+        // Beim Download nach Anmeldung beruhigt der Zusatz, dass man nicht
+        // von vorn anfangen muss. Beim direkten Download gibt es keinen
+        // Link, der ablaufen könnte — dort wäre der Satz nur verwirrend.
+        (tool.vertrieb === "direkt" ? "" : " Dein Link bleibt so lange gültig."),
       { status: 502, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
   }

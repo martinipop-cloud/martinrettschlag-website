@@ -55,8 +55,12 @@ function toolStand(
     groesse,
     preis,
     istKauf: tool.vertrieb === "kauf",
-    // Ob überhaupt eine Datei hinterlegt ist. Der Weg dorthin führt über die
-    // Anmeldung und eine unterschriebene Adresse — siehe DownloadGate.
+    // Kleine Skripte werden ohne Anmeldung abgegeben (F-404d): Der Knopf
+    // führt unmittelbar zur Datei statt über das Anmeldefenster.
+    istDirekt: tool.vertrieb === "direkt",
+    // Ob überhaupt eine Datei hinterlegt ist. Bei allen übrigen kostenlosen
+    // Tools führt der Weg dorthin über die Anmeldung und eine
+    // unterschriebene Adresse — siehe DownloadGate.
     hatDatei: Boolean(haupt) || Boolean(tool.datei),
   };
 }
@@ -150,8 +154,9 @@ export function ToolKopf({
  *
  * Kostenlose Tools kosten nichts und sind an keine Zahlung gekoppelt — die
  * Spende bleibt ein freiwilliger Hinweis daneben. Der Download-Link kommt
- * aber über die E-Mail-Anmeldung (F-404n), damit neue Fassungen ihre
- * Nutzer auch erreichen.
+ * bei größeren Tools über die E-Mail-Anmeldung (F-404n), damit neue
+ * Fassungen ihre Nutzer auch erreichen. Kleine Skripte sind davon
+ * ausgenommen und laufen mit einem Klick los (F-404d).
  */
 export function ToolAktionen({
   tool,
@@ -166,7 +171,11 @@ export function ToolAktionen({
 }) {
   const t = texte(sprache);
   const name = text(tool.name, sprache);
-  const { preis, istKauf, hatDatei } = toolStand(tool, releases, sprache);
+  const { preis, istKauf, istDirekt, hatDatei } = toolStand(
+    tool,
+    releases,
+    sprache,
+  );
   const spendenLink = tool.paypalUrl ?? standardPaypalLink;
 
   if (istKauf) {
@@ -217,13 +226,31 @@ export function ToolAktionen({
     );
   }
 
-  /* Kostenlos: Link per E-Mail (F-404n), Spende freiwillig daneben (F-405) */
+  /* Kostenlos: Link per E-Mail (F-404n) oder unmittelbar (F-404d),
+     Spende freiwillig daneben (F-405) */
   return (
     <div>
       <div className="flex flex-wrap items-center gap-4">
-        {hatDatei && (
-          <DownloadGate toolSlug={tool.slug} toolName={name} sprache={sprache} />
-        )}
+        {hatDatei &&
+          (istDirekt ? (
+            /* Ein gewöhnlicher Link, kein Knopf: Er funktioniert auch ohne
+               JavaScript, lässt sich in einem neuen Tab öffnen, und das
+               Mitzählen übernimmt die Schnittstelle dahinter (F-410). */
+            <a
+              href={`/api/download/${tool.slug}`}
+              rel="nofollow"
+              className="meta rounded-full border border-accent bg-accent px-7 py-3 !text-accent-contrast transition-opacity hover:opacity-85"
+            >
+              {t.herunterladen}
+              <span className="sr-only">: {name}</span>
+            </a>
+          ) : (
+            <DownloadGate
+              toolSlug={tool.slug}
+              toolName={name}
+              sprache={sprache}
+            />
+          ))}
 
         {spendenLink && (
           <a

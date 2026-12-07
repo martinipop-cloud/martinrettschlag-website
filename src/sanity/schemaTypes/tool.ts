@@ -47,12 +47,19 @@ export const tool = defineType({
       name: "vertrieb",
       title: "Abgabe",
       description:
-        "Legt fest, ob das Tool verschenkt oder verkauft wird. Die Karte auf der Website passt sich entsprechend an.",
+        "Legt fest, wie das Tool abgegeben wird. Die Karte auf der Website passt sich entsprechend an. „Ohne Anmeldung“ ist für kleine Skripte gedacht, bei denen eine Anmeldung in keinem Verhältnis zum Nutzen steht; bei größeren Tools lohnt die Liste, weil neue Fassungen ihre Nutzer sonst nicht erreichen.",
       type: "string",
       group: "content",
       options: {
         list: [
-          { title: "Kostenlos — Download frei, Spende freiwillig", value: "kostenlos" },
+          {
+            title: "Kostenlos — Download nach E-Mail-Anmeldung, Spende freiwillig",
+            value: "kostenlos",
+          },
+          {
+            title: "Kostenlos ohne Anmeldung — Download direkt auf der Seite",
+            value: "direkt",
+          },
           { title: "Kostenpflichtig — Verkauf über Plattform", value: "kauf" },
         ],
         layout: "radio",

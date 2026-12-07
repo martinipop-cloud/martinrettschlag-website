@@ -80,7 +80,7 @@ export type ToolData = {
   shortDescription: LocalizedString;
   compatibility: LocalizedString;
   /** "kostenlos" = freier Download mit Spendenhinweis, "kauf" = Verkauf über Plattform. */
-  vertrieb: "kostenlos" | "kauf" | null;
+  vertrieb: "kostenlos" | "direkt" | "kauf" | null;
   preis: number | null;
   kaufUrl: string | null;
   paypalUrl: string | null;
