@@ -37,48 +37,64 @@ export function CustomCursor() {
     const wurzel = document.documentElement;
     wurzel.classList.add("eigener-cursor");
 
-    let x = 0;
-    let y = 0;
-    let frame = 0;
+    let zustand: "normal" | "gross" | "aus" = "aus";
+    let letztesZiel: EventTarget | null = null;
 
-    function zeichnen() {
-      frame = 0;
-      if (aussen.current) {
-        aussen.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    // Nur bei echter Änderung ins DOM schreiben – jedes setAttribute löst
+    // sonst eine Neuberechnung der Darstellung aus, bei jeder Mausbewegung.
+    function setzeZustand(neu: typeof zustand) {
+      if (neu === zustand) return;
+      zustand = neu;
+      innen.current?.setAttribute("data-zustand", neu);
+    }
+
+    // Position sofort setzen, nicht erst im nächsten Animationsframe: Das
+    // spart einen Frame Verzögerung gegenüber dem echten Mauszeiger.
+    function onPosition(event: PointerEvent) {
+      const element = aussen.current;
+      if (element) {
+        element.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
       }
     }
 
-    function setzeZustand(zustand: "normal" | "gross" | "aus") {
-      innen.current?.setAttribute("data-zustand", zustand);
-    }
-
+    // Ob über Link, Textfeld oder Fläche, ändert sich nur beim Wechsel des
+    // Elements unter der Maus – nur dann wird nachgesehen.
     function onMove(event: PointerEvent) {
-      x = event.clientX;
-      y = event.clientY;
-      if (!frame) frame = requestAnimationFrame(zeichnen);
-
+      if (event.target === letztesZiel && zustand !== "aus") return;
+      letztesZiel = event.target;
       const ziel = event.target as Element | null;
       if (ziel?.closest?.(TEXTFELD)) setzeZustand("aus");
       else if (ziel?.closest?.(KLICKBAR)) setzeZustand("gross");
       else setzeZustand("normal");
     }
 
+    // „pointerrawupdate“ (Chrome, Edge) meldet Bewegungen ohne Bündelung
+    // auf den Bildtakt und damit früher als „pointermove“.
+    const positionsEreignis =
+      "onpointerrawupdate" in window ? "pointerrawupdate" : "pointermove";
+
     const onDown = () => innen.current?.setAttribute("data-gedrueckt", "");
     const onUp = () => innen.current?.removeAttribute("data-gedrueckt");
-    const onLeave = () => setzeZustand("aus");
+    const onLeave = () => {
+      letztesZiel = null;
+      setzeZustand("aus");
+    };
 
-    document.addEventListener("pointermove", onMove);
+    document.addEventListener(positionsEreignis, onPosition as EventListener, {
+      passive: true,
+    });
+    document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("pointerup", onUp);
     wurzel.addEventListener("pointerleave", onLeave);
 
     return () => {
       wurzel.classList.remove("eigener-cursor");
+      document.removeEventListener(positionsEreignis, onPosition as EventListener);
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("pointerup", onUp);
       wurzel.removeEventListener("pointerleave", onLeave);
-      if (frame) cancelAnimationFrame(frame);
     };
   }, [aktiv]);
 
@@ -88,7 +104,9 @@ export function CustomCursor() {
     <div
       ref={aussen}
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-[9999] mix-blend-difference"
+      // will-change: eigene Grafikebene, damit der Browser beim Bewegen nur
+      // diese Ebene verschiebt, statt die Seite darunter neu zu zeichnen.
+      className="pointer-events-none fixed top-0 left-0 z-[9999] mix-blend-difference will-change-transform"
     >
       {/* Startet unsichtbar und erscheint mit der ersten Mausbewegung. */}
       <div ref={innen} data-zustand="aus" className="cursor-punkt" />
