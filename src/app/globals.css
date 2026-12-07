@@ -111,7 +111,9 @@
    Weißes Dreieck mit dunkler Kontur, damit es auf hellem und dunklem Grund
    gleich gut sichtbar ist. Der Klickpunkt (die beiden Zahlen nach url())
    liegt im Schwerpunkt des Dreiecks. Über Links und Schaltflächen erscheint
-   ein größeres Dreieck. In Textfeldern bleibt der normale Textcursor.
+   ein größeres, auf den Kopf gedrehtes Dreieck (Spitze nach unten) – eine
+   fließende Drehung ist mit Systemzeigern nicht möglich, Browser animieren
+   Cursorbilder nicht. In Textfeldern bleibt der normale Textcursor.
    Gilt nur innerhalb der Website (Klasse in SiteChrome), nicht im Studio. */
 @media (hover: hover) and (pointer: fine) {
   .mauszeiger-dreieck,
@@ -125,8 +127,8 @@
   .mauszeiger-dreieck :is(a, button, [role="button"], label, select, summary),
   .mauszeiger-dreieck :is(a, button, [role="button"], label, select, summary) * {
     cursor:
-      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2736%27 height=%2732%27%3E%3Cpolygon points=%2718,2 34,30 2,30%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%272%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
-        18 21,
+      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2736%27 height=%2732%27%3E%3Cpolygon points=%2718,30 34,2 2,2%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%272%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
+        18 11,
       pointer !important;
   }
 
