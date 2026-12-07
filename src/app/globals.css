@@ -105,61 +105,35 @@
   }
 }
 
-/* Eigener Mauszeiger (siehe CustomCursor.tsx). Die Klasse setzt die
-   Komponente nur auf Geräten mit echter Maus. In Textfeldern bleibt der
-   normale Textcursor, damit man sieht, wo man tippt. */
-html.eigener-cursor,
-html.eigener-cursor * {
-  cursor: none !important;
-}
-
-html.eigener-cursor :is(input, textarea, [contenteditable="true"]) {
-  cursor: text !important;
-}
-
-/* Gleichseitiges Dreieck mit der Spitze nach oben, mittig auf der
-   Mausposition. Etwas größer als ein Punkt, weil ein Dreieck bei
-   gleicher Breite weniger Fläche hat.
-   Der Schwerpunkt des Dreiecks liegt bei zwei Dritteln der Höhe – dort
-   sitzt die Mausposition, und um diesen Punkt dreht es sich auch.
-   Größe und Drehung laufen über die eigenen Eigenschaften „scale“ und
-   „rotate“, damit sich Übergang und Dauerdrehung nicht gegenseitig
-   überschreiben. */
-.cursor-punkt {
-  width: 16px;
-  height: 14px;
-  margin: -9.33px 0 0 -8px;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  background: #fff;
-  transform-origin: 50% 66.67%;
-  transition:
-    scale 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
-}
-
-/* Über Links und Schaltflächen: doppelt so groß und langsam drehend. */
-.cursor-punkt[data-zustand="gross"] {
-  scale: 2;
-  animation: cursor-drehen 2.4s linear infinite;
-}
-
-@keyframes cursor-drehen {
-  to {
-    rotate: 360deg;
+/* Eigener Mauszeiger als echter Systemzeiger (CSS-Cursorbild).
+   Das Betriebssystem zeichnet ihn direkt, deshalb folgt er der Maus ohne
+   jede Verzögerung – anders als ein per Script bewegtes Element.
+   Weißes Dreieck mit dunkler Kontur, damit es auf hellem und dunklem Grund
+   gleich gut sichtbar ist. Der Klickpunkt (die beiden Zahlen nach url())
+   liegt im Schwerpunkt des Dreiecks. Über Links und Schaltflächen erscheint
+   ein größeres Dreieck. In Textfeldern bleibt der normale Textcursor.
+   Gilt nur innerhalb der Website (Klasse in SiteChrome), nicht im Studio. */
+@media (hover: hover) and (pointer: fine) {
+  .mauszeiger-dreieck,
+  .mauszeiger-dreieck * {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2720%27 height=%2718%27%3E%3Cpolygon points=%2710,1.5 18.5,16.5 1.5,16.5%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
+        10 12,
+      auto !important;
   }
-}
 
-.cursor-punkt[data-zustand="aus"] {
-  opacity: 0;
-  scale: 0.3;
-}
+  .mauszeiger-dreieck :is(a, button, [role="button"], label, select, summary),
+  .mauszeiger-dreieck :is(a, button, [role="button"], label, select, summary) * {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2736%27 height=%2732%27%3E%3Cpolygon points=%2718,2 34,30 2,30%27 fill=%27white%27 stroke=%27%2314130f%27 stroke-width=%272%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")
+        18 21,
+      pointer !important;
+  }
 
-.cursor-punkt[data-gedrueckt] {
-  scale: 0.7;
-}
-
-.cursor-punkt[data-zustand="gross"][data-gedrueckt] {
-  scale: 1.6;
+  .mauszeiger-dreieck :is(textarea, [contenteditable="true"]),
+  .mauszeiger-dreieck input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]) {
+    cursor: text !important;
+  }
 }
 
 /* Bei „Bewegung reduzieren“ werden Übergänge und Scroll-Effekte der
