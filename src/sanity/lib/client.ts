@@ -7,10 +7,17 @@ import { apiVersion, dataset, projectId } from "../env";
 /**
  * Lesender Zugang zur Datenbank – ausschließlich serverseitig.
  *
- * Wichtig zum Datenschutz: Da Kontaktanfragen im CMS gespeichert werden, steht
- * der Datensatz bei Sanity auf „privat“. Sonst könnte jeder mit Kenntnis der
- * Projekt-ID sämtliche Anfragen samt Namen, Adressen und Nachrichten über die
- * öffentliche Schnittstelle auslesen.
+ * Der Datensatz steht bei Sanity auf „öffentlich“ (Stand 30.12.2026, A-20).
+ * Das ist eine bewusste Entscheidung: Er enthält nur, was ohnehin auf der
+ * Website steht — keine Kontaktanfragen mehr (A-11), keine Newsletter-Daten
+ * (die liegen bei Brevo). Zu beachten bleibt zweierlei: **Entwürfe sind damit
+ * für jeden lesbar**, und **Datei-Anhänge liefert das Asset-CDN auch bei einem
+ * privaten Datensatz öffentlich aus** — deshalb gehört keine Datei nach Sanity,
+ * die nicht frei sein soll. Tool-Dateien kommen aus privaten GitHub-Repos (A-16).
+ *
+ * Das Lese-Token bleibt trotzdem gesetzt: Es kostet nichts, hält den Weg zur
+ * Privatstellung offen und sorgt dafür, dass Antworten nicht über den
+ * Zwischenspeicher des CDN laufen.
  *
  * Das Lese-Token liegt ausschließlich in einer Umgebungsvariablen und gelangt
  * nie in den Browser – "server-only" lässt den Build scheitern, falls diese
